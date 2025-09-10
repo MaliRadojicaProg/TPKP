@@ -1,0 +1,680 @@
+\documentclass[12pt,a4paper]{article}
+\usepackage[margin=2cm]{geometry}
+\usepackage{graphicx}
+\usepackage{array}
+\usepackage{tikz}
+\usepackage{wrapfig}
+\usepackage{subcaption}
+\usepackage{adjustbox}
+\usepackage{lipsum}
+\usepackage{textcomp,gensymb}
+\graphicspath{{./images/}}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{ragged2e}
+\numberwithin{figure}{section}
+
+\begin{document}
+\begin{titlepage}
+  \begin{center}
+  \begin{tabular}{ m{3cm} m{8cm} m{3cm} }
+    \hspace*{-1cm}\includegraphics[height=0.22\textwidth]{Unigrb} &
+ \justifying \textbf{\large UNIVERZITET U NIŠU\newline ELEKTRONSKI FAKULTET} &
+    \raggedleft \includegraphics[width=0.17\textwidth]{elfak} \\ 
+  \end{tabular}
+\end{center}
+
+  \vspace{4cm}
+\begin{center}
+ \begin{tabular}{ m{8cm} m{4cm} m{2cm} }
+  \centering\textbf{\large SEMINARSKI RAD}\\
+\end{tabular}
+\end{center}
+\begin{center}
+ \begin{tabular}{ m{8cm} m{4cm} m{2cm} }
+  \centering\textbf{\Huge Data Converter Architectures Part II}\\
+\end{tabular}
+\end{center}
+\vfill 
+\begin{tabular}{m{6cm} m{10cm} m{6cm}}
+  \textsc{\small Student: Marko Popović} &
+
+\raggedleft\textsc{\small Profesor: Goran Nikolić} \\
+\end{tabular}
+\end{titlepage}
+\newpage
+\tableofcontents
+\newpage
+\section{Podopsežni A/D konvertori sa korekcijom greške}
+Zbog same kompleksnosti konstruisanja paralelnog fleš konvertera koristeći vakuumske cevi, tranzistore ili tunel diode, rani radovi kao u Staffinov i Lohmanov (1956) patent koristili su podelu na podopsege kako bi uprostili proces konverzije.
+Medjutim, kako bi podela na manje opsege bila praktična, odgovarajuće sample-and-hold kolo bilo je potrebno.
+Rani podopsežni AD konvertori koji su koristili vakuumske cevi bili su ograničeni od strane sample-and-hold kola, ali su tranzistori bili široko dostupni već 1964-te godine i Gray i Kitsopoulos u Bell Labs-u opisuju svoj pionirski rad na klasičnom sample-and-hold grecovom spoju 1964-te godine.\newline
+ 
+Jednostavni dvo-stepeni N-to bitni podopsežni AD konvertor pokazan je na slici ispod. ADC je zasnovan na dve različite konverzije, gruba konverzija (N1 bitova) u MSB sub-ADC (SADC), praćen još jednom finijom konverzijom (N2 bitova) u LSB SADC. 
+Rani podopsežni ADC-ovi su skoro uvek koristili fleš konvertere kao osnovne gradivne elemente, ali broj skorijih ADC-ova koriste druge arhitekture za individualne AD konvertore.\newline
+
+
+\begin{figure}[ht]
+  \centering\includegraphics[width=0.8\textwidth]{2stageADC}\caption{N-to bitni dvo-stepeni podopsežni AD konvertor}\label{fig1}
+\end{figure}
+
+Proces konverzije se započinje tako što se sample-and-hold drži u hold modu, dok se gruba konverzija vrši za bitove najveće težine. Digitalni izlaz MSB konvertora pokreće N1-bitni SDAC koji generiše grubo kvantizovanu verziju ulaznog analognog signala. 
+Izlaz N1-bitnog SDAC-a se oduzima od držanog analognog signala, pojačanog i poslatog na N2-bitni LSB SADC. Pojačavač pruža pojačanje A, koje je dovoljno veliko da upotpuni ulazni opseg N2 SADC-a. 
+Izlazni podaci od N1 SADC i N2 SADC su lečovani u izlaze registara koji popuštaju N-to bitni digitalni kod, gde je N=N1+N2.\newline 
+
+Da bi ova arhitektura funkcionisala, i N1 SDAC i SDAC 
+moraju da budu više od N puta precizni. 
+Pojačanje i offset rezidualnog signala moraju da budu takvi da tačno popune ulazni opseg N2 SDAC. Ako preostali signal driftuje za više od jednog LSB, onda će nedostajati kod, gde će signal zalutati van opsega ("X" i "Y"). 
+Svaka nelinearnost ili drift u N1 SADC može izazvati greške ako prekorači 1 LSB referencirano na N-bitova. 
+U praksi, 8-bitni SADC sa N1 = 4 bitova, predstavlja realističan limit ove arhitekture.\newline
+\newpage
+Kada poravnanje izmedju stepena nije dobro, greške će se pojavljivati i u AD transfer funkciji. Ako je rezidualni signal prešao u "X" region, izlaz se prvo "zalepi" za kod, i onda "prekoči" deo i samim tim izgubi deo koda. Obrnuto se desi ako je preostali signal negativan.
+\begin{figure}[ht]
+  \centering\includegraphics[width=0.85\textwidth]{miss}\caption{Rezidualni talasni oblici na ulazu od N2 Sub-ADC-a}
+  \centering\includegraphics[width=0.85\textwidth]{stairs}\caption{\centering Nedostajali kod zbog MSB SADC nelinearnosti
+  \newline ili medjustepene nesuglasnosti}
+\end{figure}
+\newpage
+Da bi se pouzdano dostigla rezolucija veća od 8-bitne koristeći podelu opsega, koriste se tehnike poput \textit{digital corrected subranging, digital error correction, overlap bits, redundant bits}\dots \newline
+Ove metode bile su pominjane još 1964. godine od strane T.C. Verstera i postale su široko poznate i korišćene. Osnovni koncept prikazan je na slici ispod.
+\begin{figure}[ht]
+  \centering\includegraphics[width=0.85\textwidth]{errc}\caption{Korekcija grešaka dodavanjem kvantizacionih nivoa za N1 = 3}
+\end{figure}
+
+Preostali talasni oblik je prikazan za specifičan slučaj N1=3. 
+U standardnom SADC, preostali talasni oblik mora da dopuni ulazni opseg od N2 SADC, mora da ostane u "R" regionu. 
+Gubitak podataka se može rešiti dodavanjem kvantizacionih nivoa u pozitivnom regionu X i negativnom regionu Y. Ovi dodatni nivoi zahtevaju dodatne komparatore u običnom N2 fleš SADC. 
+Znači, kada signal udje u X region, N2 SADC se vraća na sve nule i kreće sa brojanjem ponovo, takodje, kod 001 se dodaje na izlaz N1 SADC da bi MSB očitao tačan kod. 
+Slično se dešava sa Y regionom, ovde bi prvi kvantizacioni nivo generisao sve jedinice i dodatni komparatori bi trebalo da smanje brojač. 
+U Y regionu, kod 001 mora da se oduzme od MSB da bi se proizveo tačan MSB kod. 
+Ključno je da se razume, da ovaj metod korekcije može da funkcioniše, N1 SADC mora da bude precizniji od totalne rezolucije ADC-a. 
+Nelinearnost ili greške u pojačanju u N1 SDAC, utiču na amplitudu vertikalnih delova signala, i onda mogu da proizvedu nedostatak koda na izlazu.
+Moderni digitalni ispravljeni SADC obično dobiju dodatne kvantizacione niovoe koristeći interni ADC sa većom rezolucijom za N2 SADC.\newline
+
+Slika 1.5 pokazuje dve metode koje mogu da se koriste za dizajn protočnog  SADC. 
+Slika a) prikazuje dva protočna stepena koja koriste medjustepeni T/H da bi obezbedila medjustepeno pojačanje i da bi dala svakom stepenu maksimalno moguće vreme da procesuje signal na ulazu. 
+Na slici b), množački DAC se koristi da obezbedi dovoljno medjustepeno pojačanje i oduzimačku funkciju.
+\begin{figure}[ht]
+  \centering\includegraphics[width=0.85\textwidth]{ABADC}\caption{\centering Generalizovani prikaz protočne podopsežne arhitekture AD konvertora \newline sa korekcijom greške}
+\end{figure}
+
+Termin \textit{protočna} arhitektura se odnosi na sposobnost da jedan stepen obradjuje podatke od prethodnog stepena za bilo koj taktni ciklus. 
+Na kraj svake faze odredjenog taktnog ciklusa, izlaz odredjenog stepena se prenosi na sledeći stepen koristeći T/H funkcije, i novi podaci se smeštaju u stepen. 
+Naravno ovo znači da svi izlazi svih osim poslednjeg stepena moraju da budu smešteni u odgovarajućim pomeračkim registrima  da bi se digitalni podaci koji stižu na logiku za korigovanje odgovaraju istom uzorku.\newline\newpage
+Slika 1.6 prikazuje vremenski dijagram tipičnog protočnog ADC-a. 
+Primećujemo da se faze takta za T/H pojačavače naizmenično menjaju od stepena do stepena, tako da partikularni T/H u ADC udje u hold mod, zadrži podatak iz prethodnog stepena, i onda se prethodni vrati u track mod. 
+
+\begin{figure}[ht]
+  \centering\includegraphics[width=0.70\textwidth]{pipeline}\caption{\centering Problemi sa taktom u protočnom ADC-u}
+\end{figure}
+
+Zadržani analogni signal prebacuje se iz stepena u stepen sve dok ne stigne do, u ovom slučaju, fleš konvertera. 
+Kada je potrebno da se uzorkoje visokom frekvencijom, kritično je da faktor ispune diferencijalnog takta za uzorkovanje bude 50\%, za optimalno uzorkovanje.
+Drugi faktori ispune mogu da utiču na T/H pojačavače u lancu - neki bi imali duže nego optimalno track vreme i kraće nego optimalno vreme za hold; dok bi drugi obratno. \newline\newpage
+Neki moderniji protočni ADC-ovi, uključujući 12bitni, 65-MSPS AD9235 i 12bitni 170-/210-MSPS AD9430, imaju on-chip kola koja kontrolišu interne faktore ispune i dopuštaju neke varijacije na spoljašne faktore ispune. \newline
+Efekti \textit{protočnog} kašnjena (latencije) na izlaz, prikazani su na slici 1.7 za AD9235 12-bitni 65-MSPS ADC gde postoji sedmociklusno zakašnjenje.
+
+\begin{figure}[ht]
+  \centering\includegraphics[width=0.8\textwidth]{7laten}\caption{Tipičan tajming za protočni AD9235}
+\end{figure}
+
+Vrlo često se pogrešno pretpostavlja da su svi SADC protočni, i da su si svi protočni ADC podopsežni. 
+Iako je tačno da većina modernih podopsežnih ADC-ova jeste protočno, ne moraju biti protočni ako su napravljeni za manje brzine uzorkovanja. 
+
+Čak naprotiv, postoje konverteri koji koriste druge arhitekture koje nisu ni deljenje na podopsege ni protočnost. 
+Na primer, dosta fleš konvertora koriste ekstra set izlaznih lečeva, koji doprinose protočnom kašnjenju. 
+Još jedan primer drugačije arhitekture jesu \textbf{sigma-delta} konverteri. 
+Da se napomene, moguće je modifikovati tajminge sigma-delta konvertera tako da se smanji izlazna brzina i napravi "no-latency" sigma-delta ADC.\newline
+Ostvarujući performans pokazan u dosadašnjim primerima nije lak zadatak. 
+Potrebno je dosta kompromisa pri dizajniranju ovih kola i procesa. 
+Dizajn kola zahteva brze operacione pojačavače, track-and-hold pojačavače, linearne DAC-ove sa niskom šansom za grešku, pažnja prema chip layout-u\dots \newline
+
+Mešanje bitova koristeći termometar DAC arhitekturu se često koristi u internim DAC strukturama, kao i dodavanje treperujućih signala da bi se povećao SFDR performans. 
+Dodatno, osim dizajna IC-a, sistemski dizajner mora da vodi računa o ekstremno dobrom layout-u, uzemljenju, i decoupling tehnikama da bi se zadovoljio zahtevani performans.\newline 
+
+\newpage 
+\section{Serijski Bit-Po-Stepenu Binarni i Gray kodovani (Folded) AD konvertori}
+Razne arhitekture postoje za A/D konverziju koristeći jedan bit po stepenu. 
+Kod ovakvog pristupa, ulazni signali moraju da budu konstanti tokom celog ciklusa konverzije.
+Postoje N stepena, od kojih svaki ima izlazni bit i \textit{ostatak}. 
+Ostatak jednog stepena je ulaz za sledeći. 
+Poslednji bit se detektuje jednim komparatorom. 
+
+\begin{figure}[ht]
+  \centering\includegraphics[width=0.75\textwidth]{1bit}\caption{Generalizovana Bit-Po-Stepenu arhitektura}
+\end{figure}
+
+Osnovno kolo za jedno bitnu konverziju prikazano je na slici 2.1. 
+Imamo pojačavač sa pojačanjem od dva, komparator i jednobitni DAC (preklopni prekidač). 
+Pretpostavimo da je ovo prvi stepen ADC-a. 
+MSB je polaritet ulaza, i to se detektuje komparatorom koji takodje kontroliše jednobitni DAC. 
+Ostatak signala se onda primenjuje na sledeći stepen. 
+Da bi smo bolje shvatili kako kolo funkcioniše, dijagram prikazuje rezidualni signal za slučaj linearnog naponskog ulaza koji pokriva ceo opseg ADC-a, od -Vr do +Vr. 
+Polaritet ulaza odredjuje binarni bitski izlaz sledećeg stepena. 
+
+\begin{figure}[ht]
+  \centering\includegraphics[width=0.75\textwidth]{ramp}\caption{Transfer funkcija za jedan stepen binarnog AD konvertora}
+\end{figure}
+
+Uprošćeni trobitni serijsko-binarni ADC je prikazan na slici 2.3, i rezidualni izlaz prikazan je na slici 2.4.
+Ponovo imamo isti ulaz koji pokriva ceo opseg. 
+Svaki rezidualni signal ima diskonuitete koji odgovaraju do samog momenta promene stanja DAC-a. 
+Osnovni problem kod ovakve arhitekture jesu diskonuiteti u izlaznim rezidualnim signalima. 
+Kao što je predstavljeno na slici, ova arhitektura radi vrlo očajno pri velikim brzinama. 
+\newpage
+\begin{figure}[ht]
+  \centering\includegraphics[width=0.75\textwidth]{391}\caption{Trobitni serijski ADC sa binarnim izlazom}
+\end{figure}
+
+\begin{figure}[ht]
+  \centering\includegraphics[width=0.85\textwidth]{392}\caption{Talasni oblici ulaza i rezidualnih signala}
+\end{figure}
+
+Postoji i bolja bit po stepenu arhitektura zasnovana na apsolutnim pojačavačima. 
+Ova arhitektura se takodje naziva i \textit{serijski Gray} (pošto je izlaz Grayov kod), ili preklapajući pretvarač zbog oblika transfer funkcije. 
+Vršenje konverzije koristeći transfer funkciju koja koristi grayov kod minimizuju se greške u rezidualnom signalu i doprinosi većim brzinama konvertovanja od običnog binarnog koda. \newline
+
+Pretpostavimo da se na ulaz dovodi linearni rastući naponski signal [-Vr,+Vr]. 
+Komparator detektuje polaritet ulaznog signala i na izlazu stepena dostavlja Grejov kod. 
+Takodje odredjuje da li je pojačanje stepena -2 ili 2. 
+Referentni napon se sumira sa naponom prekidača da bi se dobio signal za sledeći stepen. 
+Polaritet signala odlučuje Grejov bit za sledeći stepen.
+\newpage
+\begin{figure}[ht]
+  \centering\includegraphics[width=0.85\textwidth]{393}\caption{Ekvivalentno kolo preklapajućeg stepena}
+\end{figure}
+Polaritet ulaza na prvom stepenu odredjuje vrednost Grejovog MSB; polaritet od R1 izlaza odlučuje Grejov bit-2 i izlaz iz R2 stepena odlučuje vrednost Grejovog bita-3. 
+Za razliku od ripple AD konvertora, ne postoji nagla promena izmedju preklapajućih stepena.\newline
+Zato je i moguće koristiti ovaj konvertor pri velikim brzinama.
+
+\begin{figure}[ht]
+  \centering\includegraphics[width=0.80\textwidth]{394}\caption{Trobitni preklapajući ADC}
+\end{figure}
+
+\begin{figure}[ht]
+  \centering\includegraphics[width=0.75\textwidth]{395}\caption{\centering Talasni oblici ulaza i rezidualnih signala \newline trobitnog preklapajućeg ADC-a}
+\end{figure}
+\newpage
+Ova arhitektura uvidela je primene u modularnim AD konvertorima ranih 70-tih godina prošlog veka, ali je većinski zamenjena podopsežnom arhitekturom sa korekcijom greške. Razvoj visoko brzinskih arhitektura prikazan je ispod. 
+\begin{center}
+ \begin{tabular}{@{}ll}
+   Reevov brojački ADC  & 1939 \\
+   Sukcesivna aproksimacija & 1946 \\
+   Fleš & 1948 \\
+   Bit-Po-Stepenu & 1956 \\ 
+   Podopsežni & 1956 \\
+   Protočni ispravljački & 1964 \\
+   Podopsešni ispravljački &1966 \\
+\end{tabular}
+\end{center}
+
+
+\newpage
+\section{Brojačke i Integrišuće ADC arhitekture}
+Iako brojački AD konvertori nisu dobri za velike brzine, idealni su za visoko rezolucione, nisko frekventne primene, posebno ako se primenjuju sa integrisanim tehnikama. 
+Primetimo da je razvoj brojačkih konvertora uspraćen razvojom visoko brzinskim konvertorima. 
+
+\begin{center}
+\begin{tabular}{@{}ll}
+   Reevov brojački ADC   & 1939 \\
+  Charge run-down  &      1946\\
+ Ramp run-up    &        1951\\
+  Prateći   &           1950\\
+  VFC        &           1952\\
+  Dvo nagibni  &         1957\\  
+  Trostruko nagibni   &       1967\\
+  Četvorostruko nagibni      &       1973\\
+\end{tabular}
+\end{center}
+
+\subsection{A.H. Reevov 5-bitni brojački ADC}
+Ovo kolo uzima semplovan puls, da bi semplovalo analogni signal, setuje R/S flip-flop, i simultano startuje kontrolisani rampni napon. 
+Rampni napon se onda uporedjuje sa ulazom, i kada su jednaki, R/S flip flop se resetuje. 
+Izlaz flip flopa je puls čija je širina proporcionalna analognom signalu. 
+Ovaj PWM puls kontroliše oscilator, i  broj pulseva na izlazu oscilatora predstavlja kvantizovanu vrednost analognog signala. 
+Niz povorki ovih signala može se vrlo lako pretvoriti u binarnu reč pomoću brojača.
+Reevov sistem koristio je master clock od 600kHz, i delitelj učestalosti razmere 100:1 koji je generisao povorke. Sistem je koristio 5-bitni brojač. 
+
+\begin{figure}[ht]
+  \centering\includegraphics[width=0.75\textwidth]{3103}\caption{A.H. Reevov 5-bitni brojački ADC}
+\end{figure}
+\newpage
+\subsection{Charge Run-Down ADC}
+Ova arhitektura prvo uzorkoje analogni ulaz i skladišti napon na fiksnom kondenzatoru. 
+Kondenzator se potom prazni sa konstantnim izvorom struje, i vreme koje je potrebno da se isprazni se meri brojačem.
+\begin{figure}[ht]
+  \centering\includegraphics[width=0.75\textwidth]{3104}\caption{Charge Run-Down ADC}
+\end{figure}
+
+\subsection{Ramp Run-Up ADC}
+Generator rampe se startuje na početku ciklusa konverzije. 
+Brojač meri vreme potrebno da se napon rampe izjednači sa analognim ulaznim naponom. 
+Izlaz brojača je dakle proporcionalan ulazu. 
+Tačnost ramp-up brojača zavisi od tačnosti generatora rampi, DAC-a ili oscilatora.
+\begin{figure}[ht]
+  \centering\includegraphics[width=0.70\textwidth]{3105}\caption{Ramp Run-Up ADC}
+\end{figure}
+\newpage
+\subsection{Prateći ADC}
+Prateća arhitektura kontinualno poredi ulazni signal sa rekonstruisanom reprezentacijom ulaznog signala. 
+Obosmerni (up/down) brojač kontroliše komparator. 
+Ako ulaz predje preko izlaza DAC-a, brojač broji dok ne budu bili jednaki. 
+Evidentno je da ako se ulaz sporo menja, brojač će pratiti, i digitalni izlaz će biti blizu svoje tačne vrednosti. 
+Ako ulaz naglo promeni vrednost, može biti pa čak i hiljade taktnih ciklusa pre nego što izlaz bude bio korektan. 
+Tako da je ova arhitektura dobra za sporomenjajuće signale a za brze loša. 
+\begin{figure}[ht]
+  \centering\includegraphics[width=0.75\textwidth]{3106}\caption{Prateći ADC}
+\end{figure}
+
+Prateći konvertori nisu toliko česti zbog svog sporog izlaza, ali imaju jednu karektiristiku, a to je da im je izlaz kontinualan.
+Većina AD konvertora vrši konverziju na startni signal neke kontrolne jedinice, koja se na izlazu pojavi posle odredjenog vremena. 
+Ako kažemo da se analogni ulaz sporo menja, izlaz pratećeg AD konvertora je uvek dostupan. 
+Ovo je veoma bitno kod sinhro-digitalnih i rezolver-digitalnih konvertorta o kojima će biti reči kasnije. 
+Još jedna bitna karektiristika jeste da brzi tranzijent na analogni ulaz izaziva da se vrši promena na samo jedno brojanje. 
+Ovo je veoma korisno kod sredina sklonim smetnjama. 
+
+
+\newpage
+\subsection{Naponsko-Frekvencijski Konverteri (VFC-ovi)}
+VFC konvertor je oscilator čija je frekvencija linearno proporcionalna kontrolnom naponu. 
+VFC/brojač ADC je monoton i nema gubitka koda, šuma i može da troši vrlo malo. 
+Takodje je veoma koristan za telemetriju, pošto VFC, koji je mali, jeftin i niskopotrošni, možemo da zakačimo i na eksperimentalne subjekte (municija, životinje, pacijenti), i da sa njim komuniciramo pomoću telemetrijske veze.
+\begin{figure}[ht]
+  \centering\includegraphics[width=0.75\textwidth]{3107}\caption{\centering Naponsko-Frekvencijski konverter (VFC) i brojač frekvencije čine jeftini, svestrani, visokorezulocioni ADC}
+\end{figure}
+
+U praksi česte arhitekture VFC-a su: \textit{strujno upravljački multivibrator} i \textit{napunjen-balansiran VFC (charge-balanced)}. 
+Charge-balanced VFC može biti sinhron ili asinhron. 
+Postoje mnogo više VFO (variabilno frekventni oscilatori) arhitektura, uključujući i poznati 555 timer, ali ključna stvar kod VFC-a jeste lienearnost, vrlo malo VFO-a su linearni.\newline 
+
+Strujno-upravljački VFC je zapravo strujno-frekvencijski konvertor a ne VFC, ali, praktična kola invarijabilno sadrže naponsko-strujni konvertor na ulazu. 
+Princip je očigledan: struja prazni kondenzator do odredjene granice, i kada se polaritet kondenzatora okrene, polu-ciklus se ponavlja. 
+Talasni oblik kroz kondenzator je linearni trouglasti talas, ali talasni oblik na oba kraja respektivno sa zemljom, ima skroz drugačiji kompleksniji oblik. 
+
+
+\begin{figure}[ht]
+  \centering\includegraphics[width=0.75\textwidth]{3108}\caption{Strujno-upravljački VFC}
+\end{figure}
+
+Praktični VFC-ovi ovog tipa imaju linearnosti od oko 14 bitova, i uporednu stabilnost, iako mogu da se koriste u AD konvetore veće rezolucije bez znatnih gubitaka. \newline
+Performanse su ograničene pragom šuma komparatora, pragom temperaturnog koeficijenta, i stabilnosti i dijelektrične apsorpocije kondenzatora, koja je uglavnom diskretna komponenta. 
+
+Ovaj tip VFC-a je prost, jeftin, i niskopotrošan, i većina beži od širokog raspona napajačkog napona. 
+Idealni su za jeftine, AD konvertore srednje preciznosti i telemetrijske primene.
+
+Charge-balance VFC na slici ispod je kompleksniji, zahtevniji i precizniji. 
+Sposobni su za 16-18 bitnu linearnost. 
+
+\begin{figure}[ht]
+  \centering\includegraphics[width=0.75\textwidth]{3109}\caption{Charge-balance Naponsko-Frekvencijski konvertor}
+\end{figure}
+
+Kondenzator integratora se puni. 
+Kada predje vrednost zadatu od strane komparatora, fiksna vrednost napona se ukloni sa kondenzatora, ali ulazna struja nastavlja da teče tokom pražnjenja, tako da se ne gubi ništa na ulazu. 
+Fiksan napon je definisan preciznošću strujnog izvora i širine pulsa preciznog monostabilnog multivibratora. 
+Izlazna brzina je onda proporcionalna brzini punjenja integratora.\newline 
+
+Na niskim frekvencijama, stabilnost strujnog izvora i tajming monostabilnog multivibratora ograničavaju performanse ovog VFC-a.   
+Absolutna vrednost i temperaturna stabilnost integracionog kondenzatora ne utiču na preciznost, ali curenje i dijelektrična apsorpcija utiču. 
+Na visokim frekvencijama, efekti drugog reda, kao okidački tranzijenti u integratoru i preciznost monostabilnog multivibratora kad se retriggeruje vrlo brzo nakon završetka pulsa, utiču loše na linearnost i preciznost. 
+
+Prekidač sa dvostrukim kontaktom pomaže kod problema sa integratorom. 
+Koristeći prekidač sa dvostrukim kontaktom, umesto običnog on/off prekidača koji se češće koristio u starijim VFC-ovima, adresiramo sledeće: 1) nemamo on/off tranzijente izvora struje 2) izlazni stepen integratora ima konstantan ulaz-većinom vremena struja od izvora teče  direktno na stepen izlaza; tokom punjenja kondenzatora, i dalje teče u izlazni stepen, ali kroz integracioni kondenzator. 
+
+Stabilnost i tranzijento ponašanje preciznog monostabilnog multivibratora stvaraju još više problema, ali ovaj problem može da se ukloni zamenom monostabilnog multivibratora sa taktovanim bistabilnim multivibratorom. 
+Ovo kolo zove se \textit{sinhroni} VFC.\newline
+
+\begin{figure}[ht]
+  \centering\includegraphics[width=0.85\textwidth]{3110}\caption{Sinhroni VFC}
+\end{figure}
+
+Kada VFC ima veliki ulaz, radi vrlo brzo i daje dobru rezoluciju, ali teško je dobiti dobru rezoluciju za razumljivo vreme semplovanja sa sporim VFC-om. 
+U takvom slučaju, praktičnije je meriti period vremena izlaza VFC-a (ne radi za SVFC), ali naravno rezolucija ovog sistema se smanjuje kako se frekvencija ulaza povećava. 
+Medjutim, ako je tajmer "pametan", moguće je da se izmeri aproksimacija frekvencije VFC-a i tačan period N ciklusa, i da se samim tim zadrži visoka rezolucija na velikom opsegu ulaza. 
+
+VFC-ovi imaju veće primene kao komponente nego kao ADC-ovi. 
+Pošto im je izlaz tok impulsa, lakše je slati ih preko širokog opsega prenosnih medijuma (radio,PSN,optički,IR \dots).
+
+
+\subsection{Dvostruki nagibni/Višestruki nagibni AD konvertori}
+Dvostruko nagibna arhitektura je bila pravo razoktriće za AD konvertore, za visokorezulocione primene kao što su digitalni voltmetri.
+
+\begin{figure}[ht]
+  \centering\includegraphics[width=0.85\textwidth]{3113}\caption{Dvostruko nagibni ADC}
+\end{figure}
+
+Ulazni signal prolazi kroz integrator; i u isto vreme startuje se i brojač, koji broji taktkne impulse. 
+Posle predodredjenog vremena (T), referentni napon suprotnog polariteta se stavi na ulaz integratora. 
+U tom trenutku, nakupljen napon na integrisanom kondenzatoru proporcionalan je prosečnoj vrednosti ulaza na intervalu vremena T. 
+Integral reference je opadajući signal nagiba $V_{REF}/RC$. 
+U isto vreme,brojač ponovo broji od nule.
+Kada izlaz iz integratora dostigne nulu, brojač se zaustavlja i analogna kola se resetuju. 
+Pošto je napon dobijen sada proporcionalan $V_{IN} \cdot T$, i napon koji se izgubio proporcionalan je $V_{REF}\cdot t_x$, onda je broj brojanja relativan prema punoj skali brojača, proporcionalan $t_x/T$, ili $V_{IN}/V_{REF}$.
+Ako je izlaz brojača binarni broj, onda će dakle postojati binarna reprezentacija ulaznog napona.
+
+\begin{figure}[ht]
+  \centering\includegraphics[width=0.75\textwidth]{3114}\caption{Izlaz od dvostrukog nagibnog ADC integratora}
+\end{figure}
+
+Dvostruko nagibna integracija ima mnogih prednosti. 
+Tačnost konverzije zavisi i od kapacitivnosti i taktne frekvencije, zato što utiču i na uzlaznu i silaznu rampu. 
+
+Trostruko nagibna arhitektura zadržava prednosti dvostruke, ali dosta povećava brzinu konverzije, ali se za uzvrat povećava kompleksnost kola. 
+Povećanje u brzini se postiže tako što se referenca integrira (silazna rampa) manjom
+ preciznijom brzinom, i većom manje preciznom. 
+ Brojač je isto podeljen u dve sekcije, jedna za MSB-ove i jedna za LSB-ove. 
+ U dobro dizajniranom trostruko nagibnom integratoru, značajna poboljšanja u brzini konverzije mogu se dobiti bez žrtvovanja linearnosti, diferencijalne linearnosti i stabilnosti. 
+\begin{figure}[ht]
+  \centering\includegraphics[width=0.75\textwidth]{3115}\caption{Frekvencijska karakteristika integrišućih AD konvertora}
+\end{figure}
+
+\newpage
+\subsection{Optički konvertori}
+Od svih popularnih poziciono mernih senzora, optički enkoderi koriste se u relativno nisko rezolucionim i nisko pouzdanim primenama. 
+Inkrementujuči optički enkoder, je disk podeljen na sektore koji su naizmenično transparentni i neprozirni. 
+Izvor svetlosti se pozicionira na jednu stranu diska, a na drugu svetlosni senzor. 
+Kako se disk rotira, izlaz iz detektora se naizmenično pali i gasi, u zavisnosti od sektora preko kojeg se prelazi. 
+
+Tako, enkoder proizvodi niz pravougaonih impulsa koji, kada se izbroje, indiciraju ugao pozicije osovine. 
+Većina enkodera imaju i drugi izvor svetlosti i senzor pod odredjenim uglom u odnosu na glavni izvor, kako bi odredili smer rotacije. 
+Dosta njih imaju i treći par, kako bi se izbrojao pun krug okretanja. 
+Bez toga, teško je odrediti apsolutne uglove. 
+Najveći problem kod inkrementirajućih enkodera jeste to što zahtevaju eksterni brojač. 
+Ako se desi da se disk uprlja ili da se izgubi napajanje, informacije o uglu se gube. 
+
+
+
+\begin{figure}[ht]
+  \centering\includegraphics[width=0.75\textwidth]{3116}\caption{Inkrementirajući i apsolutni optički enkoder}
+\end{figure}
+
+Apsolutni optički enkoder, prevazilazi ove probleme. 
+Njegov disk podeljen je u N sektora, i svaki sektor podeljen je radijalno niz njegovu dužinu u transparentne i neprozirne sektore, formirajući N-to bitnu digitalnu reč sa maksimalnim stanjem brojanja $2^N-1$.
+Obično koristi Grejov kod. 
+Binarno kodiranje bi moglo da se koristi ali može da dodje do velikih grešaka ako se i jedan bit loše interpertira. 
+Grejov kod nema ovih problema, maksimalna greška koju može da proizvede jeste da jedan LSB nije kako treba na izlazu. 
+Set N senzora odgovara N-to bitnoj digitalnoj reči, koja odgovara diskovoj absolutnoj ugaonoj poziciji. 
+
+\newpage
+\subsection{Rezolver-digitalni pretvarač (RDC) i Sinhro-mašine }
+Proizvodjači robotike i mašinskih alata se sve više okreću ka rezolverima i sinhroima kako bi ih snabdeli tačnim informacijama o rotaciji i uglovima. 
+Ovi uredjaji se odlikuju u procesima proizvodnje gde su potrebne male, dugotrajne i izdžrljive komponente koje su sposobne da mere pozicije precizno i sa malim smetnjama. 
+
+I sinhro-mašina i rezolver koriste prost motor sa jednim namotajem koji se rotira oko fiksnog statora. 
+U slučaju prostog sinhroa, stator ima tri namotaja, orjentisani na 120\textdegree{}  jedan od drugog i povezanih u zvezdu. 
+Rezolveri se razlikuju od sinhro-mašine, prema tome što im statori imaju samo dva namotaja koji su orjentisani na 90\textdegree.
+
+\begin{figure}[ht]
+  \centering\includegraphics[width=0.75\textwidth]{3117}\caption{Sinhroi i rezolveri}
+\end{figure}
+
+Moderni rezolveri dolaze i bez četkica sa transformatorom koji spaja signale rotora, od statora ka rotoru. 
+Primar ovog transformatora je na statoru, a sekundar je na rotoru. 
+Drugi rezolveri koriste tradicionalne četkice ili klizne prstenove za vezu signala namotaja rotora. 
+Rezolveri bez četkica su izdrživljiji od sinhroa, zato što nema četkica koja mogu da se slome ili zaglave, i životni vek ovakvog rezolvera ograničen je isključivo njegovim ležajevima. 
+U radu, sinhro-mašine i rezolveri podsećaju na rotirajuće transformatore. 
+Namotaj rotora se pobudjuje referentnim naizmeničnim naponom na frekvencijama od nekoliko kHz. 
+Amplituda napona indukovana namotajem statora proporcionalna je sinusu ugla $\theta$, uglu izmedju ose zavojnice rotora i ose zavojnice statora. 
+U slučaju sinhro-mašina, napon indukovan na bilo koji par krajeva statora biće suma vektora napona dva povezane zavojnice.
+
+Na primer, ako rotor se rotor sinhroa pobudi referentnim naponom, $Vsin\omega t$, na svojim krajevima R1 i R2, onda će krajevi statora imati sledeće napone :
+\begin{equation}
+  S1S3 = V sin\omega t sin\theta
+\end{equation}
+\begin{equation}
+  S3S2 = V sin\omega t sin(\theta + 120\degree)
+\end{equation}
+\begin{equation}
+  S2S1 = V sin\omega t sin(\theta + 240\degree)
+\end{equation}
+Gde je $\theta$ ugao osovine.
+\newpage
+Treba obratiti pažnju na to da ovakav sinhro može da se pretvori u ekvivalentan rezolver koristeći Scott-T transformator. 
+Tako da ćemo na dalje obraćati pažnju samo na rezolver.
+
+Tipični RDC prikazan je na slici ispod. 
+Dva izlaza rezolvera prolaze kroz sinusne i kosinusne množače. 
+Ovi množači koriste look up tabele i funkcionišu kao množački DA konvertori. 
+
+\begin{figure}[ht]
+  \centering\includegraphics[width=0.75\textwidth]{3118}\caption{RDC}
+\end{figure}
+
+Započinjemo tako što pretpostavimo da je stanje brojača digitalan broj koji predstavlja probni ugao, $\phi$. 
+Konvertor onda pokušava da namesti digitalni ugao, $\phi$ kontinualno, kako bi postao i pratio ugao $\theta$, analogni ugao koji se meri. 
+Naponi na izlazu statora rezolvera su:
+\begin{equation}
+  V_1 = V sin\omega t sin\theta
+\end{equation}
+\begin{equation}
+  V_2 = V sin\omega t cos\theta
+\end{equation}
+Gde je $\theta$ ugao rotora rezolvera. Digitalni ugao $\phi$ se onda propušta kroz kosinusni množač, i njegov kosinus se onda množi sa $V_1$ da bi se dobilo:
+\begin{equation}
+  V sin\omega t sin\theta cos\phi
+\end{equation}
+Digitalni ugao $\phi$ se takodje množi kroz sinusni množač sa naponom $V_2$
+\begin{equation}
+  V sin\omega t cos\theta sin\phi
+\end{equation}
+Ova dva signala se onda oduzimaju jedan od drugog od strane ispravljača grešaka, kako bi se dobio naizmenični signal greške tipa:
+\begin{equation}
+  V sin\omega t [sin\theta cos\phi - cos\theta sin\phi]
+\end{equation}
+Ovaj izraz možemo da svedemo na:
+\begin{equation}
+  V sin\omega t [sin(\theta-\phi) ]
+\end{equation}
+
+Detektor sinhrono demoduliše ovaj signal greške, koristeći napon na rezolverovom rotoru kao referencu. 
+Za DC signal greške važi $sin(\theta-\phi)$
+
+DC signal greške ulazi u integrator, čiji izlaz pokreće naponsko kontrolisani oscilator (Voltage-Controlled-Oscillator,VCO).VCO onda bira pravilan smer brojanja za brojač, što izaziva:
+\begin{equation}
+  sin(\theta-\phi) \to 0
+\end{equation}
+Kada se to desi,
+\begin{equation}
+  \theta-\phi \to 0
+\end{equation}
+i onda važi
+\begin{equation}
+  \phi = 0
+\end{equation}
+U tom trenutku izlaz brojača, $\phi$, predstavlja ugao $\theta$. 
+Lečevi dozvoljavaju da se podaci prebace eksterno bez da se ometa rad petlje.
+
+Kolo je ekvivalentno tzv petlji serva tipa dva, zato što ima dva itengratora. 
+Jedan je brojač, koji akumulira povorke; drugi je integrator na izlaz detektora. 
+
+Prateći AD konvertori su idealni za RDC-ove. 
+Druge AD arhitekture, poput sukcesivne aproksimacije, mogu da se koriste , ali prateći konvertori su ipak najprecizniji i najefikasniji za ovu primenu.
+\newpage
+\section{SIGMA-DELTA Pretvarači}
+Glavni razlog za delta modulaciju i pulsnu kodnu modulaciju (PCM), jeste povećanje efikasnosti prenosa, prenoseći promene vrednosti (delta), izmedju uzastopnih uzoraka, umesto samih uzoraka.\newline
+
+U \textit{delta modulaciji}, analogni signal se kvantizuje jednobitnim ADC-om. 
+Izlaz komparatora se onda konvertuje nazad u analogni signal sa jednobitnim DAC-om, i oduzima se od ulaza nakon što on prodje kroz integrator. 
+Oblik analognog signala koji se prenosi je ovakav: 
+"1" je indikator da je došlo do pozitivne promene signala, a "0" suprotno.\newline
+
+Ako je analogni signal na nekom fiksnom jednosmernom nivou na odredjeno vreme, obrazac naizmeničnih nula i jedinica biće prisutan na izlazu. 
+Važno je da diferencijalni PCM, koristi isti koncept samo što se koristi višebitni ADC umesto komparatora.\newline
+ 
+
+\begin{figure}[ht]
+  \centering\includegraphics[width=0.75\textwidth]{3119}\caption{Delta Modulacija i Diferencijalni PCM}
+\end{figure}
+Pošto ne postoji limit na broj povorki istog znaka, delta modulacioni sistemi mogu da prate signale bilo koje amplitude. 
+U teoriji, ne postoji gornje odsecanje signala. 
+Medjutim, ako dolazi do prebrzih promena signala, kvantizer neće moći da ga isprati.
+
+\begin{figure}[ht]
+  \centering\includegraphics[width=0.75\textwidth]{3120}\caption{Kvantizacija koristeći Delta modulaciju}
+\end{figure}
+\newpage
+Odsecanje signala može da se umanji povećavanjem kvantizacionog koraka ili povećavanjem brzine uzorkovanja. 
+Diferencijalni PCM koristi višebitni kvantizer da efektivno poveća kvantizacioni korak ali sa povećanjem kompleksnosti. 
+Da bi PCM dostigao iste kvalitete uzorkovanja kao i delta modulacija, potrebna je velika brzina uzorkovanja, čak i 20 puta veća od tražene 2 (Nikvistov kriterijum). \newline
+
+Zbog ovog razloga PCM nije dostigao nikakvu popularnost, ali izmenjena verzija delta modulacije, sigma-delta arhitektura, postala je jedna od najpopularnijih ADC arhitekture u današnjem svetu. 
+
+C.C. Cutler je 1954. godine objavio jedan veoma bitan rad koji je spoznao svet sa pricnipima \textit{oversemplovanja} i \textit{oblikovanja šuma}, sa specifičnom namerom dostizanja visokih rezolucija.
+Cutlerov konvertor bio je veoma sličan konceptu modernih sigma-delta konvertera, sa izuzećem digitalnog filtriranja i decimacije.
+
+\begin{figure}[ht]
+  \centering\includegraphics[width=0.75\textwidth]{3121}\caption{Jednobitni i višebitni Sigma-Delta AD konvertori}
+\end{figure}
+
+Integrisano kolo sigma-delta AD konvertora doprinosi nekoliko prednosti u odnosu na druge arhitekture, a posebno za visoko rezolucione, nisko frekventne primene. 
+Kao prvo, jednobitni sigma-delta ADC inherentno je monoton, i ne zahteva nikakvo lasersko odsecanje. 
+Sigma-delta ADC takodje koristi jeftine CMOS procese zbog digitalno intenzivne prirode njegove arhitekture.
+
+\newpage
+\subsection{Osnove sigma-delta pretvarača}
+Sigma-delta AD pretvarači su nam poznati preko već trideset godina, ali je tek skoro tehnologija nastala da proizvede ovu arhitekturu kao jefitno monolitično integrisano kolo. 
+Sada se koriste u mnoge svrhe, gde su AD konverteri koji su jeftini, niskog propusnog opsega i male snage potrebni.\newline
+$\Sigma-\Delta$ pretvarači imaju veoma prostu analognu elektroniku i dosta kompleksnu digitalnu računarsku logiku. 
+Digitalni deo sastoji se od digitalnog signal procesora (DSP), koji se koristi kao filtar (low pass).\newline
+
+Analiziraćemo oversemplovanje u frekventnom domenu. 
+Jednosmerna konverzija ima kvantizacionu grešku do $1/2$ po LSB, sistem za uzorkovanje podataka ima kvantizacioni šum. 
+Savršeni klasični N-to bitni ADC ima rms kvantizacioni šum od $q / \sqrt{12}$ uniformno distribuiran unutar Nikvistovog pojasa od dc (0Hz) do $f_s/2$ (gde je q vrednost LSB a $f_s$ brzina semplovanja). 
+Samim tim SNR sa celim sinusnim talasom na ulazu biće (6.02N+1.76)dB. 
+Ako ADC nije idealan, i njegov šum je veći od teoretske minimalne vrednosti kvantizacionog šuma, onda je njegova efektivna rezolucija manja od N bitova. 
+Njegova prava rezolucija definisana je ENOB-om (Effective Number Of Bits). 
+\begin{equation}
+  ENOB=\frac{SNR-1.76dB}{6.02dB}
+\end{equation}
+Ako izaberemo mnogo veću brzinu semplovanja, $Kf_s$, rms kvantizacini šum ostaje isti, ali je šum sada distribuiran po većem opsegu, dc do $Kf_s/2$. 
+Ako onda primenimo digitalni low pass filtar na izlaz, izgubimo dobar deo šuma, ali ne utičemo na potrebni signal, i samim tim ENOB je bolji. 
+Postigli smo visokorezulocionu konverziju, nisko rezolucionim ADC-om. 
+Faktor K se zove odnos \textit{oversemplovanja}. 
+\begin{figure}[ht]
+  \centering\includegraphics[width=0.75\textwidth]{3125}\caption{Oversemplovanje, digitalni filtri,oblikovanje šuma i decimacija}
+\end{figure}
+Pošto se propusni opseg smanjio od strane filtra, brzina prenosa izlaznih podataka se može umanjiti u odnosu na originalni odnos semplovanja i i dalje će zadovoljiti Nikvistov kriterijum. 
+Ovo se može postići propuštanjem svakog M-tog rezultata kroz izlaz i ostatak odbaciti, ovo se zove \textit{decimacija faktorom M}. 
+Decimacija ne izaziva nikakve gubitke podataka.\newline
+\newpage
+Ako uzmemo jednobitni ADC (komparator), i na njegov ulaz dovedemo izlaz integratora, na ulaz integratora dovedemo ulazni signal sumiran sa izlazom jednobitnog DAC-a, na čiji ulaz smo doveli izlaz ADC-a, imamo $\Sigma-\Delta$ modulator prvog reda.
+Ako preko svega toga na izlaz dodamo LPF i decimator, imamo $\Sigma-\Delta$ ADC.
+
+
+\begin{figure}[ht]
+  \centering\includegraphics[width=0.75\textwidth]{3126}\caption{Sigma-Delta ADC prvog reda}
+\end{figure}
+$\Sigma-\Delta$ ADC funkcioniše tako što mu na ulaz dovedemo jednosmerni napon $V_{in}$, integrator na čvoru A konstnanto smanjuje/povećava napon. 
+Izlaz iz komparatora se onda vraća kroz jednobitni DAC da se sumira u čvoru B. 
+Negativna povratna sprega od izlaza komparatora kroz DAC forsira prosečnu vrednost jednosmernog napona na čvoru B da bude jednako $V_{in}$. 
+Ovim pretpostavljamo da je prosečna vrednost DAC napona jednakla $V_{in}$ naponu. 
+Prosečna vrednost DAC napona srazmerana je gustini jedinica na izlazu komparatora. 
+Kako raste ulazni signal prema $+V_{ref}$, broj jedinica raste.
+Obrnuto važi za $-V_{ref}$. 
+Digitalni filtar i decimator procesuju serijski tok bitova i proizvode konačan izlaz. 
+
+Sigma-delta ADC može da se gleda i kao sinhroni naponsko-frekvencijski konvertor, ispraćen brojačem. 
+
+
+\subsection{Razmatranje parazitskog tona u mirovanju}
+Do sada smo pretpostavljali da je kvantizacioni šum tu nasumice i ne povezan sa ulaznim signalom. 
+Nažalost, to nije slučaj, naročito za modulatore prvog reda. \newline
+Na primer na slici 4.6, vidimo obrazac bitova dva ulazna signala: ulazni signal ima vrednost 8/16, i ulazni signal ima vrednost 9/16. 
+Za slučaj 9/16 izlaz modulatora ima ekstra jedinicu na svaki šesnaesti izlaz. 
+Ovo će proizvesti energiju na $f_s/16$, koja je jelte neželjeni ton. 
+Ako je odnos oversemplovanja manji od 16, ovaj ton će pasti u propusni opseg.
+
+\begin{figure}[ht]
+  \centering\includegraphics[width=0.75\textwidth]{3132}\caption{Izlaz iz modulatora koji cirkuliše}
+\end{figure}
+
+\subsection{Aspekti petlji višeg reda}
+Da bi se dobio veći dinamički opseg, potrebni su redovi veći od drugog, ali to predstavlja veliki izazov. 
+Kao prvo, prosti linearni modeli nisu dovoljno precizni. 
+Petlje većeg reda od dva generalno ne garantuju stabilnost pod svim uslovima ulaza. 
+Nestabilnost se pojavljuje zato što je komparator ne-linearan, čije pojačanje zavisi inverzno od njegovo ulaza.  
+Ovaj mehanizam nestabilnosti izaziva sledeća dejstva:
+Ako petlja funkcioniše normalno, i dosta veliki signal dodje na ulaz, prosečno pojačanje komparatora se smanjuje. 
+Smanjenje pojačanja komparatora u linearnom modelu izaziva nestabilnost petlje. 
+Ovo izaziva nestabilnosti čak i kada se taj signal ukloni. 
+U praksi bi takvo kolo oscilovalo pri paljenju u sled inicijalnih uslova postavljenih od tranzijenata pri paljenju.
+\newpage
+\subsection{Višebitni Sigma-Delta pretvarači}
+Do sada smo se bavili sigma-delta konvertorima koji koriste jednobitne AD i DA konvertore. 
+Blok dijagram sa slike prikazuje višebitni sigma-delta ADC koji koristi N-to bitni fleš ADC  i N-to bitni DAC. 
+Očigledno, ova arhitektura daće veći dinamički raspon za odredjeni odnos oversemplovanja i red petlje filtra. 
+Stabilizacija je jednostavnija, pošto petlje drugog reda mogu da se koriste. 
+Najveća mana ove tehnike je da linearnost zavisi od linearnosti DAC-a, i da je potrebno tanko filmsko lasersko trimovanje da bi se dostigle 16-to bitne performanse. 
+Ovim je višebitna arhitektura ekstremno nepraktična za implementaciju u integrisanim kolima mešovitih signala, ako koristimo tradicionalne DAC tehnike.
+\begin{figure}[ht]
+  \centering\includegraphics[width=0.75\textwidth]{3135}\caption{Višebitni Sigma-Delta ADC}
+\end{figure}
+
+
+\subsection{Implikacije digitalnih filtara}
+Digitalni filtar je integralni deo svih sigma-delta ADC-ova. 
+Vreme ustaljivanja ovog filtra utiče na odredjenje primene, posebno kada se sigma-delta ADC-ovi koriste pri multipleksiranju. 
+Izlaz multipleksera može da predstavlja funkciju skoka kao ulaz u ADC ako postoje drugi naponi u susednim kanalima. 
+Multiplekser može i da izazove puno srazmerni skok napona kada dodje do menjanja kanala. 
+Zato je potrebno da filtri imaju adekvatno vreme ustaljivanja. 
+
+
+\subsection{Višestepeno oblikovanje šuma (MASH) sigma-delta pretvarača}
+Nelinearne stabizacione tehnike su komplikovane za petlje trećeg reda i naviše. 
+U mnogo slučaja višebitna arhitektura je preferabilna. 
+Alternativan pristup jeste višestepeno oblikovanje šuma (Multistage noise shaping,MASH), koje primenjuje kaskadno vezane stabilne petlje prvog reda.
+Izlaz iz prvog integratora se oduzima od prvog izlaza DAC-a da bi se dobio prvostepeni kvantizacioni šum,Q1. 
+Q1 se onda kvantizuje od strane drugog stepena. 
+Izlaz drugog integratora se oduzima od drugog DAC-a da bi se dobila kvantizacija drugog nivoa koja se kasnije kvantizuje u trećem stepenu. \newline
+\begin{figure}[ht]
+  \centering\includegraphics[width=0.7\textwidth]{3140}\caption{MASH ADC}
+\end{figure}
+
+Izlaz prvog stepena se sabira sa jednocifrenim diferencijalom izlaza drugog stepena i drugog izvoda izlaza trećeg stepena da bi se dobio konačan izlaz. 
+Rezultat je da se onda Q1 priguši u drugom stepenu, Q2 u trećem, da bi se dobilo isto prigušenje kao petlja trećeg reda. 
+Pošto je ovaj rezultat dobijen korišćenjem tri petlji prvog reda, stabilan rad je zagarantovan.
+
+\subsection{Bandpass sigma-delta pretvarači}
+$\Sigma-\Delta$ ADC-ovi koje smo do sad obradili sadržali su integratore, koji su LPF, čiji propusni opseg kreće od dc (0Hz). 
+Samim tim njihov kvantizacioni šum gurnut je na gore po frekvenciji. 
+Trenutno je većina komercijalno dostupnih ADC-ova ovog tipa. 
+Ali nema posebnog razloga zašto moraju biti LPF-ovi, osim da se tradicionalno ADC-ovi smatraju za kao baznopojasni  uredjaji i da se integratori lakše prave nego bandpass filtri.
+Ako zamenimo integratore u $\Sigma-\Delta$ ADC-u, kvantizacioni šum se pomera gore i dole po frekvenciji i ostavlja virtuelno bez-šumni region u propusnom opsegu. 
+Ako je digitalni filtar programiran da ima svoj propusni opseg u ovoj oblasti, imamo $\Sigma-\Delta$ ADC sa bandpass karakteristikom. 
+Takvi uredjaji su vrlo korisni u digitalnim radijima, ultrazvuku i u drugim primenama gde se poduzorkuje.  
+Medjutim modulator i digitalni BPF moraju biti dizajnirani za specifičan set frekvencija zahtevane od strane sistemske aplikacije, malo smanjujući njihovu fleksibilnost.
+\begin{figure}[ht]
+  \centering\includegraphics[width=0.65\textwidth]{3146}\caption{Bandpass Sigma-Delta ADC}
+\end{figure}
+
+\newpage
+\subsection{Sigma-Delta DA konvertori}
+Sigma-delta DAC-ovi rade vrlo slično kao sigma-delta ADC-ovi, medjutim u sigma-delta DAC-u, oblikovanje šuma se postiže digitalnim modulatorom umesto analognim.
+
+\begin{figure}[ht]
+  \centering\includegraphics[width=0.75\textwidth]{3147}\caption{Sigma-delta DAC-ovi}
+\end{figure}
+Sigma-Delta DAC, ne nalik sigma-delta ADC-u, je većinski digitalan. 
+Sastoji se od "interpolacijskog filtra",$\Sigma-\Delta$ modulatora i jednobitnog DAC-a čiji izlaz prelazi iz jednakog pozitivnog u jednak negativni napon reference i obrnuto. 
+Izlaz je filtriran eksternim analognim LPF-om. 
+Zbog visoke frekvencije oversemplovanja, kompleksnost LPF-a je mnogo manja u odnosu na rad pod Nikvistovim kriterijumom.
+Moguće je koristi više od jednog bita u sigma-delta DAC-u, i to dovodi do višebitne arhitekture. 
+U prošlosti višebitni DAC-ovi bili su teški za dizajniranje zbog nedovoljne preciznosti N-bitnog internog DAC-a. 
+
+\section{Zaključak}
+Sigma-delta AD konvertori i DA konvertori su se proširili u mnoge moderne aplikacije, uključujući merenja, audio, telefonija i mnoge druge.\newline 
+Tehnika u potpunosti iskorišćava jeftine CMOS procese i samim tim je integracija sa visoko digitalnim funkcijama kao DSP veoma praktična. 
+Trenutno su dostupne rezolucije konvertora i do 24 bita. 
+Analogni antialijazing filtri su se dosta pojednostavili zbog pojave oversemplovanja.
+Dosta sigma-delta konvertora pruža visok nivo korisničke programabilnosti, uz poštovanje izlazne brzine, karakteristike digitalnog filtra, i samo-kalibrišućih modova. 
+Više kanalni sigma-delta AD konvertori su sada dostupni za sisteme akvizicije podataka, i većina korisnika je dobro upoznata sa vremenskim ograničenjima internih digitalnih filtara. 
+Neke od vrlina sigma-delta konvertora:
+\begin{itemize}
+  \item Odlična linearna karakteristika.
+  \item Dostupne visoke rezolucije.
+  \item Idealne za CMOS procese, bez potrebe za trimovanjem. 
+  \item On-chip programabilni digitalni filtri. 
+  \item Oversemplovanje smanjuje potrebne specifikacije za analogne antialijazing filtre.
+\end{itemize}
+
+
+\end{document}

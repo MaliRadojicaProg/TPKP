@@ -1,0 +1,21 @@
+\contentsline {section}{\numberline {1}Podopsežni A/D konvertori sa korekcijom greške}{2}{}%
+\contentsline {section}{\numberline {2}Serijski Bit-Po-Stepenu Binarni i Gray kodovani (Folded) AD konvertori}{7}{}%
+\contentsline {section}{\numberline {3}Brojačke i Integrišuće ADC arhitekture}{11}{}%
+\contentsline {subsection}{\numberline {3.1}A.H. Reevov 5-bitni brojački ADC}{11}{}%
+\contentsline {subsection}{\numberline {3.2}Charge Run-Down ADC}{12}{}%
+\contentsline {subsection}{\numberline {3.3}Ramp Run-Up ADC}{12}{}%
+\contentsline {subsection}{\numberline {3.4}Prateći ADC}{13}{}%
+\contentsline {subsection}{\numberline {3.5}Naponsko-Frekvencijski Konverteri (VFC-ovi)}{14}{}%
+\contentsline {subsection}{\numberline {3.6}Dvostruki nagibni/Višestruki nagibni AD konvertori}{16}{}%
+\contentsline {subsection}{\numberline {3.7}Optički konvertori}{18}{}%
+\contentsline {subsection}{\numberline {3.8}Rezolver-digitalni pretvarač (RDC) i Sinhro-mašine }{19}{}%
+\contentsline {section}{\numberline {4}SIGMA-DELTA Pretvarači}{22}{}%
+\contentsline {subsection}{\numberline {4.1}Osnove sigma-delta pretvarača}{24}{}%
+\contentsline {subsection}{\numberline {4.2}Razmatranje parazitskog tona u mirovanju}{26}{}%
+\contentsline {subsection}{\numberline {4.3}Aspekti petlji višeg reda}{26}{}%
+\contentsline {subsection}{\numberline {4.4}Višebitni Sigma-Delta pretvarači}{27}{}%
+\contentsline {subsection}{\numberline {4.5}Implikacije digitalnih filtara}{27}{}%
+\contentsline {subsection}{\numberline {4.6}Višestepeno oblikovanje šuma (MASH) sigma-delta pretvarača}{27}{}%
+\contentsline {subsection}{\numberline {4.7}Bandpass sigma-delta pretvarači}{28}{}%
+\contentsline {subsection}{\numberline {4.8}Sigma-Delta DA konvertori}{29}{}%
+\contentsline {section}{\numberline {5}Zaključak}{29}{}%
